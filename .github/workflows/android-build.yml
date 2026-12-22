@@ -54,7 +54,16 @@ jobs:
         with:
           packages: platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;27.1.12297006
       - run: npm ci
-      - run: npm run android:build
+      - name: Build Android APK with the R2 catalog
+        env:
+          GONGGUMOAH_CDN_VERSION_URL: ${{ vars.GONGGUMOAH_CDN_VERSION_URL }}
+          SHEET_CSV_AES_KEY: ${{ secrets.SHEET_CSV_AES_KEY }}
+          SHEET_CSV_AES_IV: ${{ secrets.SHEET_CSV_AES_IV }}
+        run: |
+          : "${GONGGUMOAH_CDN_VERSION_URL:?Set the GONGGUMOAH_CDN_VERSION_URL repository variable}"
+          : "${SHEET_CSV_AES_KEY:?Set the SHEET_CSV_AES_KEY repository secret}"
+          : "${SHEET_CSV_AES_IV:?Set the SHEET_CSV_AES_IV repository secret}"
+          npm run android:build
       - run: npm run android:bundle
         if: ${{ !inputs.admob_test }}
       - uses: actions/upload-artifact@v6

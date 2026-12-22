@@ -59,7 +59,7 @@ npm run android:build
 
 Cloudflare R2는 `version.txt`와 정적 공구 데이터 `.dat`를 제공한다. Expo 앱은 세 플랫폼에서 번들에 포함된 데이터를 먼저 표시하고, 실행 시 운영 R2 주소에서 새 데이터를 확인한다. 일정 상태는 한국 시간 기준이며 화면을 열어 두는 동안 오픈·마감 경계를 다시 계산한다. 운영 버킷은 서비스에서 관리하는 도메인을 연결한다. [Cloudflare 공개 버킷](https://developers.cloudflare.com/r2/buckets/public-buckets/)
 
-1. 빌드 환경의 `GONGGUMOAH_CDN_VERSION_URL`에 공개 `version.txt` 주소를 지정한다. 로컬 검증 단계에서는 이 값을 비워 둔다.
+1. Android와 iPhone GitHub Actions 빌드는 저장소 변수 `GONGGUMOAH_CDN_VERSION_URL`과 배포와 동일한 `SHEET_CSV_AES_KEY`, `SHEET_CSV_AES_IV` 시크릿을 사용한다. 필요한 설정이 비어 있으면 빌드에 실패한다. 로컬에서는 이 주소를 생략해 번들 데이터만 쓰거나, 공개 주소와 동일한 카탈로그 키·IV로 연결을 검증할 수 있다.
 2. CDN에 `<패키지 해시>/` 폴더와 파일을 먼저 올리고, 최신 `version.txt`를 마지막에 게시한다. 웹과 CDN 출처가 다르면 CDN에서 웹 출처의 읽기 요청을 허용한다.
 3. 앱은 `version.txt`를 읽고 번들 및 기기 캐시의 파일별 해시를 비교한다. 해시가 달라진 `.dat`만 내려받아 SHA-256을 확인한다.
 4. 모든 테이블의 복호화와 참조 검증이 끝나면 홈·찜·상세를 함께 갱신한다. 갱신에 실패하면 이전 데이터를 계속 표시한다.
@@ -73,6 +73,8 @@ R2 연결 후 햄버거 메뉴의 `데이터 정보` 구성을 다시 정한다.
 저장소 변수 `R2_ACCOUNT_ID`, `R2_BUCKET`, `GONGGUMOAH_CDN_VERSION_URL`에 대상 계정, 버킷, 공개 `data/version.txt` 주소를 지정한다. 저장소 시크릿 `R2_ACCESS_KEY_ID`와 `R2_SECRET_ACCESS_KEY`는 대상 버킷에 한정한 `Object Read & Write` 자격 증명이다. `SHEET_CSV_AES_KEY`와 `SHEET_CSV_AES_IV`는 CDN을 사용하는 앱 빌드와 배포 작업에서 같은 값을 사용한다.
 
 `SheetUploader`가 `data/<패키지 해시>/`에 파일을 올린다. Actions는 공개 주소에서 이 파일들을 받아 원본과 비교한 뒤, `data/version.txt`를 `Cache-Control: no-store`로 게시하고 다시 공개 주소에서 확인한다. [배포 워크플로](../../.github/workflows/publish-catalog.yml) · [R2 인증 문서](https://developers.cloudflare.com/r2/api/tokens/)
+
+웹은 운영 배포 주소가 정해진 뒤 웹 출처의 카탈로그 읽기를 R2 CORS에서 허용한다. `npm run build`는 위 주소와 키·IV를 환경 변수로 받아 Expo 웹 번들을 만들 수 있다.
 
 ## Supabase 도입 기준
 

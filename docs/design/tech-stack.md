@@ -74,7 +74,7 @@ R2 연결 후 햄버거 메뉴의 `데이터 정보` 구성을 다시 정한다.
 
 `SheetUploader`가 `data/<패키지 해시>/`에 파일을 올린다. Actions는 공개 주소에서 이 파일들을 받아 원본과 비교한 뒤, `data/version.txt`를 `Cache-Control: no-store`로 게시하고 다시 공개 주소에서 확인한다. [배포 워크플로](../../.github/workflows/publish-catalog.yml) · [R2 인증 문서](https://developers.cloudflare.com/r2/api/tokens/)
 
-웹은 운영 배포 주소가 정해진 뒤 웹 출처의 카탈로그 읽기를 R2 CORS에서 허용한다. `npm run build`는 위 주소와 키·IV를 환경 변수로 받아 Expo 웹 번들을 만들 수 있다.
+R2 CORS는 Expo 로컬 웹 출처 `http://localhost:8081`과 `http://127.0.0.1:8081`에 `GET`, `HEAD`를 허용한다. `npm run web`과 `npm run build`는 위 주소와 키·IV를 환경 변수로 받아 R2에 연결할 수 있다. 운영 웹 출처는 주소가 정해진 뒤 R2 CORS에 등록한다. [Cloudflare CORS 설정](https://developers.cloudflare.com/r2/buckets/cors/)
 
 ## Supabase 도입 기준
 

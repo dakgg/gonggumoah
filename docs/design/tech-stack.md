@@ -66,6 +66,14 @@ Cloudflare R2는 `version.txt`와 정적 공구 데이터 `.dat`를 제공한다
 
 R2 연결 후 햄버거 메뉴의 `데이터 정보` 구성을 다시 정한다. 현재는 `버전`과 `기준 시각`만 표시하며, CDN 확인 결과(최신·갱신·실패) 표시 여부는 실제 R2 동작을 본 뒤 결정한다.
 
+### GitHub Actions 배포
+
+`Publish catalog to R2`는 `master`의 `data/products.csv` 또는 `data/sellers.csv` 변경 시 실행된다. Actions에서 수동 실행할 수도 있다. 운영 시트 변경은 CSV로 동기화해 `master`에 반영하면 배포된다.
+
+저장소 변수 `R2_ACCOUNT_ID`, `R2_BUCKET`, `GONGGUMOAH_CDN_VERSION_URL`에 대상 계정, 버킷, 공개 `data/version.txt` 주소를 지정한다. 저장소 시크릿 `R2_ACCESS_KEY_ID`와 `R2_SECRET_ACCESS_KEY`는 대상 버킷에 한정한 `Object Read & Write` 자격 증명이다. `SHEET_CSV_AES_KEY`와 `SHEET_CSV_AES_IV`는 CDN을 사용하는 앱 빌드와 배포 작업에서 같은 값을 사용한다.
+
+`SheetUploader`가 `data/<패키지 해시>/`에 파일을 올린다. Actions는 공개 주소에서 이 파일들을 받아 원본과 비교한 뒤, `data/version.txt`를 `Cache-Control: no-store`로 게시하고 다시 공개 주소에서 확인한다. [배포 워크플로](../../.github/workflows/publish-catalog.yml) · [R2 인증 문서](https://developers.cloudflare.com/r2/api/tokens/)
+
 ## Supabase 도입 기준
 
 계정별 찜 동기화가 필요해지면 Supabase Auth와 PostgreSQL을 도입한다. 찜 레코드는 사용자 ID와 기존 공구 ID를 연결하고, 행 수준 보안(RLS)에서 로그인한 사용자의 찜만 읽고 수정할 수 있게 한다. 기존 브라우저 찜의 계정 이전 방식은 도입 시 정한다.

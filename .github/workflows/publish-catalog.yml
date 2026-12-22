@@ -1,0 +1,78 @@
+name: Publish catalog to R2
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'data/products.csv'
+      - 'data/sellers.csv'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-r2
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: master
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '9.0.x'
+      - run: npm ci
+      - name: Package catalog
+        env:
+          SHEET_CSV_AES_KEY: ${{ secrets.SHEET_CSV_AES_KEY }}
+          SHEET_CSV_AES_IV: ${{ secrets.SHEET_CSV_AES_IV }}
+        run: node scripts/package-web-data.mjs
+      - name: Publish and verify catalog
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
+          R2_BUCKET: ${{ vars.R2_BUCKET }}
+          CATALOG_VERSION_URL: ${{ vars.GONGGUMOAH_CDN_VERSION_URL }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set R2_ACCOUNT_ID}"
+          : "${R2_BUCKET:?Set R2_BUCKET}"
+          : "${CATALOG_VERSION_URL:?Set GONGGUMOAH_CDN_VERSION_URL}"
+          : "${AWS_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID}"
+          : "${AWS_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY}"
+
+          manifest=public/data/version.txt
+          hash="$(jq -er '.hash | select(test("^[a-f0-9]{64}$"))' "$manifest")"
+          release="public/data/$hash"
+          public_data="${CATALOG_VERSION_URL%/version.txt}"
+
+          compare_public() {
+            curl --fail --silent --show-error --retry 4 --retry-all-errors --max-time 30 \
+              "$1" --output "$RUNNER_TEMP/catalog-verification"
+            cmp "$2" "$RUNNER_TEMP/catalog-verification"
+          }
+
+          dotnet run --project SheetLoader/SheetUploader/SheetUploader.csproj -- r2 "$release" "$R2_BUCKET" data
+          for file in products.dat sellers.dat version.txt; do
+            compare_public "$public_data/$hash/$file" "$release/$file"
+          done
+
+          aws s3 cp "$manifest" "s3://$R2_BUCKET/data/version.txt" \
+            --region auto --endpoint-url "https://$CLOUDFLARE_ACCOUNT_ID.r2.cloudflarestorage.com" \
+            --content-type application/json --cache-control 'no-store' --only-show-errors --no-cli-pager
+          compare_public "$CATALOG_VERSION_URL" "$manifest"
+          echo "Verified published catalog $hash"

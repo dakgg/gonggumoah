@@ -5,6 +5,7 @@
   "main": "index.js",
   "engines": { "node": "^22.13.0 || ^24.3.0 || >=26.0.0" },
   "scripts": {
+    "data:validate": "node scripts/prepare-sheet-csv.mjs data",
     "data:prepare": "node scripts/package-web-data.mjs && node scripts/prepare-app-catalog.mjs",
     "start": "npm run data:prepare && expo start",
     "dev": "npm start --",

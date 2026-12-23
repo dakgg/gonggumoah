@@ -70,6 +70,8 @@ R2 연결 후 햄버거 메뉴의 `데이터 정보` 구성을 다시 정한다.
 
 `Publish catalog to R2`는 `master`의 `data/products.csv` 또는 `data/sellers.csv` 변경 시 실행된다. Actions에서 수동 실행할 수도 있다. 운영 시트 변경은 CSV로 동기화해 `master`에 반영하면 배포된다.
 
+자동 실행과 수동 실행 모두 업로드 전에 `npm run data:validate`를 실행한다. 이 단계에서 CSV 헤더, 각 행의 열 수, ID와 셀러 참조, `order`와 `official` 값을 확인한다. 패키징은 실제 사용할 CSV 복사본을 다시 검사한다. 어느 검사에서든 오류가 발생하면 패키지 업로드와 공개 `version.txt` 게시를 중단한다.
+
 저장소 변수 `R2_ACCOUNT_ID`, `R2_BUCKET`, `GONGGUMOAH_CDN_VERSION_URL`에 대상 계정, 버킷, 공개 `data/version.txt` 주소를 지정한다. 저장소 시크릿 `R2_ACCESS_KEY_ID`와 `R2_SECRET_ACCESS_KEY`는 대상 버킷에 한정한 `Object Read & Write` 자격 증명이다. `SHEET_CSV_AES_KEY`와 `SHEET_CSV_AES_IV`는 CDN을 사용하는 앱 빌드와 배포 작업에서 같은 값을 사용한다.
 
 `SheetUploader`가 `data/<패키지 해시>/`에 파일을 올린다. Actions는 공개 주소에서 이 파일들을 받아 원본과 비교한 뒤, `data/version.txt`를 `Cache-Control: no-store`로 게시하고 다시 공개 주소에서 확인한다. [배포 워크플로](../../.github/workflows/publish-catalog.yml) · [R2 인증 문서](https://developers.cloudflare.com/r2/api/tokens/)
@@ -98,11 +100,13 @@ Google Sheets API를 사용하는 데스크톱 앱 OAuth 클라이언트 파일�
 
 ### 웹 데이터 패키징
 
+로컬에서 테이블을 업로드할 때도 아래 두 명령을 순서대로 실행한다. 모두 성공하면 해당 실행에서 선택한 패키지 경로를 `SheetUploader`에 전달한다.
+
 ```sh
-./scripts/package-web-data.mjs
+npm run data:validate && ./scripts/package-web-data.mjs
 ```
 
-이 명령은 두 CSV를 AES로 암호화해 `products.dat`와 `sellers.dat`를 `public/data/<패키지 해시>/`에 저장한다. 웹에서는 `/data/version.txt`를 요청하고, `/data/<hash>/<sheets 항목의 path>`로 바뀐 파일을 가져온다. 각 파일의 해시도 `sheets`에 들어 있다. 패키징이 성공한 뒤 루트 버전 파일을 갱신하고, 데이터가 같으면 이전 패키지를 그대로 사용한다. 클라우드에 게시할 때는 별도 `SheetUploader`에 패키지 폴더와 저장소 목적지를 지정한다.
+패키징은 두 CSV를 AES로 암호화해 `products.dat`와 `sellers.dat`를 `public/data/<패키지 해시>/`에 저장한다. 웹에서는 `/data/version.txt`를 요청하고, `/data/<hash>/<sheets 항목의 path>`로 바뀐 파일을 가져온다. 각 파일의 해시도 `sheets`에 들어 있다. 패키징이 성공한 뒤 루트 버전 파일을 갱신하고, 데이터가 같으면 이전 패키지를 그대로 사용한다.
 
 첫 로컬 실행에서 공개 데이터용 키와 IV를 `env/web-data-encryption.json`에 만든다. 웹·모바일 번들과 CDN 패키지는 같은 키와 IV를 사용한다. 자동화 환경에서는 `SHEET_CSV_AES_KEY`와 `SHEET_CSV_AES_IV`에 각각 32자리 16진수로 전달할 수 있다. `npm run data:prepare`는 세 플랫폼이 카탈로그를 읽도록 공개 데이터 패키지와 키를 `src/generated/catalog.json`에 구성한다.
 

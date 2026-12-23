@@ -58,7 +58,7 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if ! export_log="$(SHEET_CONFIG_DIR="$config_dir" "$root/SheetLoader/run.sh" --output "$staging_dir")"; then
+if ! export_log="$(SHEET_CONFIG_DIR="$config_dir" "$root/SheetLoader/run.sh" --strict --output "$staging_dir")"; then
   printf '%s\n' "$export_log" >&2
   exit 1
 fi
